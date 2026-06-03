@@ -133,6 +133,27 @@ impl AuthUserImpl for AuthUser {
 
 pub struct KomodoAuthImpl;
 
+pub async fn authenticate(
+  method: &axum::http::Method,
+  uri: &axum::http::Uri,
+  headers: &axum::http::HeaderMap,
+) -> mogh_error::Result<User> {
+  let req_auth =
+    mogh_auth_server::middleware::extract_request_authentication(
+      &KomodoAuthImpl,
+      method,
+      uri,
+      headers,
+    )?
+    .context("Invalid client credentials")
+    .status_code(StatusCode::UNAUTHORIZED)?;
+  let mut user = middleware::extract_user_from_auth(req_auth, true)
+    .await
+    .status_code(StatusCode::UNAUTHORIZED)?;
+  user.sanitize();
+  Ok(user)
+}
+
 impl AuthImpl for KomodoAuthImpl {
   fn new() -> Self {
     Self
